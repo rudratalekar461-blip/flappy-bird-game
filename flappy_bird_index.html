@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Flappy Bird — Rudra</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font-family:system-ui,Arial;display:grid;place-items:center;min-height:100vh;overflow:hidden}
+.wrap{width:min(94vw,440px);text-align:center}.top{display:flex;justify-content:space-between;align-items:center;margin:0 4px 10px}
+h1{font-size:22px;margin:0}.hint{font-size:12px;color:#b8c7d9}
+canvas{width:100%;aspect-ratio:2/3;display:block;border:3px solid #fff;border-radius:16px;background:#70c5ce;box-shadow:0 14px 40px #0008;touch-action: manipulation}
+button{border:0;border-radius:999px;padding:10px 20px;background:#ffd43b;color:#302500;font-weight:800;font-size:16px}
+</style>
+</head>
+<body><main class="wrap">
+<div class="top"><h1>🐤 Flappy Bird</h1><span id="score">Score: 0</span></div>
+<canvas id="game" width="400" height="600" aria-label="Flappy Bird game"></canvas>
+<p class="hint">Tap / click / press SPACE to flap • Avoid the pipes!</p>
+<button id="start">Start Game</button>
+</main>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d'),scoreEl=document.getElementById('score'),startBtn=document.getElementById('start');
+let bird,pipes,score,frame,state,best=Number(localStorage.getItem('flappyBest')||0);
+function reset(){bird={x:105,y:280,v:0,r:14};pipes=[];score=0;frame=0;state='ready';scoreEl.textContent='Score: 0';}
+function flap(){if(state==='ready'){state='play';}if(state==='over'){reset();state='play';}bird.v=-6.2;}
+function addPipe(){let gap=158,top=70+Math.random()*245;pipes.push({x:420,top,bottom:top+gap,passed:false});}
+function draw(){
+ctx.clearRect(0,0,400,600);
+// sky and clouds
+let g=ctx.createLinearGradient(0,0,0,600);g.addColorStop(0,'#65c9e8');g.addColorStop(1,'#d2f4d4');ctx.fillStyle=g;ctx.fillRect(0,0,400,600);
+ctx.fillStyle='#ffffff99';[[65,95],[260,145],[330,65]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,19,0,7);ctx.arc(x+20,y-7,24,0,7);ctx.arc(x+43,y,17,0,7);ctx.fill()});
+pipes.forEach(p=>{ctx.fillStyle='#24ad48';ctx.fillRect(p.x,0,58,p.top);ctx.fillRect(p.x-5,p.top-18,68,18);ctx.fillRect(p.x,p.bottom,58,600-p.bottom-70);ctx.fillRect(p.x-5,p.bottom,68,18);ctx.fillStyle='#75e47a';ctx.fillRect(p.x+8,0,8,p.top-18);ctx.fillRect(p.x+8,p.bottom+18,8,600-p.bottom-88)});
+ctx.fillStyle='#d9b56d';ctx.fillRect(0,530,400,70);ctx.fillStyle='#80c84c';ctx.fillRect(0,522,400,12);
+ctx.fillStyle='#a87938';for(let x=0;x<400;x+=32)ctx.fillRect(x,550,16,5);
+if(bird){ctx.save();ctx.translate(bird.x,bird.y);ctx.rotate(Math.min(Math.PI/4,Math.max(-.5,bird.v*.06)));ctx.fillStyle='#ffd83d';ctx.beginPath();ctx.arc(0,0,bird.r,0,7);ctx.fill();ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.moveTo(10,-2);ctx.lineTo(25,3);ctx.lineTo(10,8);ctx.fill();ctx.fillStyle='white';ctx.beginPath();ctx.arc(5,-6,5,0,7);ctx.fill();ctx.fillStyle='#222';ctx.beginPath();ctx.arc(7,-6,2,0,7);ctx.fill();ctx.restore();}
+if(state!=='play'){ctx.fillStyle='#123';ctx.textAlign='center';ctx.font='bold 28px system-ui';ctx.fillText(state==='over'?'Game Over!':'Flappy Bird',200,245);ctx.font='17px system-ui';ctx.fillText(state==='over'?`Score: ${score}  •  Best: ${best}`:'Tap or press SPACE to start',200,280);}
+}
+function hit(p){let bx=bird.x,by=bird.y,r=bird.r;return bx+r>p.x&&bx-r<p.x+58&&(by-r<p.top||by+r>p.bottom);}
+function loop(){
+if(state==='play'){
+frame++;bird.v+=.34;bird.y+=bird.v;if(frame%95===1)addPipe();
+pipes.forEach(p=>{p.x-=2.7;if(!p.passed&&p.x+58<bird.x){p.passed=true;score++;scoreEl.textContent='Score: '+score;}});
+pipes=pipes.filter(p=>p.x>-75);
+if(bird.y+bird.r>522||bird.y-bird.r<0||pipes.some(hit)){state='over';if(score>best){best=score;localStorage.setItem('flappyBest',best);}startBtn.textContent='Play Again';}
+}
+draw();requestAnimationFrame(loop);
+}
+function action(e){if(e)e.preventDefault();flap();}
+c.addEventListener('pointerdown',action);startBtn.addEventListener('click',action);
+window.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();action(e);}});
+reset();loop();
+</script></body></html>
